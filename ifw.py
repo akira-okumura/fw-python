@@ -2,12 +2,10 @@ import serial
 import serial.tools.list_ports
 from enum import Enum
 
-
 class IFW_Model(Enum):
     IFW = 0
     IFW3 = 1
     Unknown = 2
-
 
 class IFW:
     '''
@@ -17,8 +15,6 @@ class IFW:
     open() can be used to open or change the COM port and must be called before using the wheel.
     '''
     wheel_id = 'A'
-    firmware_version = 1.00
-    serial_number = '****'
     is_homed = True
     is_homing = False
     is_moving = False
@@ -94,16 +90,6 @@ class IFW:
         self._connected = True
 
         self.get_wheel_id()
-        self._get_firmware_version()
-
-        self.model = IFW_Model.Unknown
-
-        if self.firmware_version >= 3 and self.firmware_version < 4:
-            self.model = IFW_Model.IFW3
-        else:
-            self.model = IFW_Model.IFW
-
-        self._get_serial_number()
 
         self.get_filter_names()
 
@@ -124,8 +110,7 @@ class IFW:
         self.is_homing = True
         self.is_moving = True
         timeout = 30
-        if self.firmware_version >= 4.0:
-            timeout = 7
+
         try:
             self.wheel_id = self.__read_write("WHOMES", timeout).strip().decode("utf-8")
         except serial.SerialTimeoutException:
@@ -160,8 +145,6 @@ class IFW:
         self.is_moving = True
 
         timeout = 30
-        if self.firmware_version >= 4.0:
-            timeout = 7
         try:
             done = self.__read_write(
                 "WGxxx{}".format(position), timeout).strip()
@@ -185,31 +168,6 @@ class IFW:
         self._assert_connected()
         res = self.__read_write("WFxxxx")
         return int(res)
-
-    def _get_firmware_version(self):
-        self._assert_connected()
-        try:
-            res = self.__read_write("WVxxxx")
-            self.firmware_version = float(res.split(b' ')[1])
-            res = self.firmware_version
-        except serial.SerialTimeoutException:
-            self.firmware_version = 1.00
-            res = 1.00
-        return res
-
-    def _get_serial_number(self):
-        self._assert_connected()
-        if self.model is IFW_Model.IFW:
-            if self.firmware_version > 2.02:
-                self.serial_number = self.__read_write(
-                    "WNxxxx").split(b' ')[1].strip().decode("utf-8")
-                return
-        if self.model is IFW_Model.IFW3:
-            if self.firmware_version > 2.03:
-                self.serial_number = self.__read_write(
-                    "WNxxxx").split(b' ')[1].strip().decode("utf-8")
-                return
-        self.serial_number = '****'
 
     def _assert_connected(self):
         if not self._connected and self.ser is not None and self.ser.is_open:
