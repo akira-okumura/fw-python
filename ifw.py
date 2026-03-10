@@ -290,8 +290,9 @@ class IFW:
             raise Exception(
                 "Error Storing names to wheel, device did not respond")
 
+        while self.get_wheel_id() is '':
+            time.sleep(1)
         self.home()
-
 
     def get_wheel_name(self, wheel_id = None):
         '''Returns the current wheel name.'''
