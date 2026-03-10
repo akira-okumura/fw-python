@@ -1,3 +1,18 @@
+'''
+This module is a modified version of the original ifw.py to make it compatible with IFW 2.02 by
+Optec. The original code is available at
+https://github.com/OptecInc/fw-python
+
+The modification by Akira Okumura includes
+- Removed _get_firmware_version and related lines because the 'WVxxxx' command is not supported by IFW 2.02
+- Removed _get_serial_number for the same reason as above ('WNxxxx')
+  See https://github.com/OptecInc/fw-python/issues/2
+- Replaced 'WGxxx', 'WRxxxx', 'WLxxx', and 'WHOMES' with 'WGOTO', 'WREADx', 'WLOAD', and 'WHOMEx', respectively.
+  This is because the former commands work but are not consistent with the manual.
+- Added sleep after the 'WLOAD' command to wait for the controller gets ready.
+  See https://github.com/OptecInc/fw-python/issues/1
+'''
+import time
 import serial
 import serial.tools.list_ports
 from enum import Enum
@@ -117,7 +132,7 @@ class IFW:
             # 'WHOMES', probably becauese the controller expects a 6 character
             # command without a delimiter. 'WHOMEx' works and is used here.
             # (Akira)
-            self.wheel_id = self.__read_write("WHOMEx", timeout).strip().decode("utf-8")
+            self.wheel_id = self.__read_write('WHOMEx', timeout).strip().decode("utf-8")
         except serial.SerialTimeoutException:
             self.is_homing = False
             self.is_homed = False
