@@ -112,7 +112,12 @@ class IFW:
         timeout = 30
 
         try:
-            self.wheel_id = self.__read_write("WHOMES", timeout).strip().decode("utf-8")
+            # In the original paper manual (Rev. 4, Aug 2027), 'WHOME' is
+            # specified but it does not work. The original code of ifw.py uses
+            # 'WHOMES', probably becauese the controller expects a 6 character
+            # command without a delimiter. 'WHOMEx' works and is used here.
+            # (Akira)
+            self.wheel_id = self.__read_write("WHOMEx", timeout).strip().decode("utf-8")
         except serial.SerialTimeoutException:
             self.is_homing = False
             self.is_homed = False
@@ -147,7 +152,7 @@ class IFW:
         timeout = 30
         try:
             done = self.__read_write(
-                "WGxxx{}".format(position), timeout).strip()
+                "WGOTO{}".format(position), timeout).strip()
         except serial.SerialTimeoutException:
             self.is_moving = False
             raise Exception("Timed out during a home")
@@ -166,7 +171,7 @@ class IFW:
     def get_current_filter(self):
         '''Returns the current position of the Wheel.'''
         self._assert_connected()
-        res = self.__read_write("WFxxxx")
+        res = self.__read_write("WFILTR")
         return int(res)
 
     def _assert_connected(self):
@@ -177,7 +182,11 @@ class IFW:
     def get_filter_names(self):
         '''Returns all names for the current wheel.'''
         self._assert_connected()
-        res = self.__read_write("WRxxxx")
+        # In the original paper manual (Rev. 4, Aug 2027), 'WREAD' is specified
+        # but it does not work. The original code of ifw.py uses 'WREADx',
+        # probably becauese the controller expects a 6 character command
+        # without a delimiter. 'WREADx' works and is used here. (Akira)
+        res = self.__read_write("WREADx")
         if self.model is IFW_Model.Unknown:
             self._detect_model_from_names(len(res))
 
@@ -277,7 +286,7 @@ class IFW:
         if isinstance(wheel_id, bytes):
             wheel_id = str(wheel_id, 'utf-8')
 
-        if not b'!' in self.__read_write('WLxxx{0}*{1}'.format(wheel_id.strip(), name_string), 2):
+        if not b'!' in self.__read_write('WLOAD{0}*{1}'.format(wheel_id.strip(), name_string), 2):
             raise Exception(
                 "Error Storing names to wheel, device did not respond")
 
